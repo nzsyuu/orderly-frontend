@@ -31,7 +31,7 @@ import { useOrderlyConfig } from "../../../provider/OrderlyContext";
 type CheckoutStep = "review" | "payment";
 
 export function CheckoutPage() {
-  const { labels, slots } = useOrderlyConfig();
+  const { labels, slots, policies } = useOrderlyConfig();
   const router = useRouter();
   const session = useSession();
   const cart = useCart();
@@ -77,7 +77,11 @@ export function CheckoutPage() {
   const freight = useFreight(selectedAddress?.addressId ?? null);
 
   const deliveryFee = freight.data?.deliveryFee ?? 0;
-  const total = subTotal + deliveryFee;
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const charges = policies.orderCharges?.({ subTotal, itemCount }) ?? [];
+  const chargesTotal = charges.reduce((sum, line) => sum + line.amount, 0);
+  // Mesmo arredondamento HALF_UP em 2 casas do backend
+  const total = Math.round((subTotal + chargesTotal + deliveryFee) * 100) / 100;
 
   const handleAddressSelect = useCallback((address: Address) => {
     setOverrideAddressId(address.addressId);
@@ -299,6 +303,14 @@ export function CheckoutPage() {
                   {formatBRL(subTotal)}
                 </span>
               </div>
+              {charges.map((line) => (
+                <div key={line.id} className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">{line.label}</span>
+                  <span className="text-foreground tabular">
+                    {formatBRL(line.amount)}
+                  </span>
+                </div>
+              ))}
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Taxa de entrega</span>
                 <span className="text-foreground tabular">
@@ -311,7 +323,7 @@ export function CheckoutPage() {
                   )}
                 </span>
               </div>
-              {slots.renderPricingExtras?.({ subTotal, deliveryFee, total })}
+              {slots.renderPricingExtras?.({ subTotal, deliveryFee, total, charges })}
               <div className="border-border mt-1 border-t pt-2">
                 <div className="flex items-baseline justify-between">
                   <span className="text-foreground font-semibold">Total</span>

@@ -1,11 +1,12 @@
 import { Check, XCircle } from "lucide-react";
 import {
   ORDER_FLOW,
-  getStatusConfig,
   statusConfig,
 } from "../lib/order-status";
+import { useStatusConfig } from "../hooks/use-status-config";
 
 export function OrderStatusStepper({ status }: { status: string }) {
+  const getStatusConfig = useStatusConfig();
   if (status === "CANCELADA") {
     const cfg = statusConfig.CANCELADA;
     return (

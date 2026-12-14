@@ -55,9 +55,12 @@ export const stockLotResponseSchema = z.object({
   lotId: z.number(),
   stockItemId: z.number(),
   quantity: z.coerce.number(),
-  expiresAt: z.string(),
+  expiresAt: z.string().nullable().optional().transform((v) => v ?? null),
   receivedAt: z.string(),
-  daysUntilExpiry: z.coerce.number(),
+  daysUntilExpiry: z
+    .union([z.number(), z.string(), z.null()])
+    .optional()
+    .transform((v) => (v === null || v === undefined ? null : Number(v))),
 });
 
 export const stockLotListResponseSchema = z.array(stockLotResponseSchema);

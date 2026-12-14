@@ -4,7 +4,7 @@ export type InsightsAssumptions = {
   stockScope: string;
   demandScope: string;
   forecastMethod: string;
-  forecastWeeks: number;
+  historyLookbackDays: number;
   note: string;
 };
 
@@ -13,6 +13,7 @@ export type ProductDemand = {
   productName: string;
   unitPrice: number;
   predictedQuantity: number;
+  dailyDemandRate: number;
   method: string;
   sampleSize: number;
   confidence: ForecastConfidence | string;
@@ -54,10 +55,13 @@ export type SuggestedProduct = {
   predictedQuantityToday: number;
 };
 
-export type PromotionSuggestion = {
+export type LotAction = {
+  actionType: string;
+  reason: string;
   stockItemId: number;
   lotId: number;
-  expiresAt: string;
+  expiresAt: string | null;
+  receivedAt: string | null;
   quantityInLot: number;
   suggestedProducts: SuggestedProduct[];
 };
@@ -74,7 +78,7 @@ export type DailyInsights = {
   purchaseSuggestions: PurchaseSuggestion[];
   criticalStock: CriticalStock[];
   expiringLots: ExpiringLot[];
-  promotionSuggestions: PromotionSuggestion[];
+  lotActions: LotAction[];
 };
 
 export type InsightsQuery = {

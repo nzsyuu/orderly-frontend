@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { useStockLots } from "../hooks/use-stock-items";
 import {
   statusOfLot,
@@ -34,7 +35,14 @@ const lotStatusConfig: Record<
   },
 };
 
-function daysLabel(days: number) {
+function daysInStock(receivedAt: string, now: number) {
+  const received = new Date(receivedAt).getTime();
+  if (Number.isNaN(received)) return 0;
+  return Math.max(0, Math.floor((now - received) / 86_400_000));
+}
+
+function daysLabel(days: number | null) {
+  if (days === null) return "Não perecível";
   if (days < 0) {
     const n = Math.abs(days);
     return n === 1 ? "venceu há 1 dia" : `venceu há ${n} dias`;
@@ -50,7 +58,20 @@ export function StockItemLotsDialog({
 }: StockItemLotsDialogProps) {
   const { policies } = useOrderlyConfig();
   const lotsQuery = useStockLots(item?.id ?? null);
-  const lots = lotsQuery.data ?? [];
+  const [now] = useState(() => Date.now());
+  const perishable = policies.usesPerishableExpiry;
+  const agingThreshold = policies.lotAgingThresholdDays ?? 90;
+  const rawLots = lotsQuery.data;
+  const lots = useMemo(() => {
+    const list = rawLots ?? [];
+    if (perishable) return list;
+    // FIFO: o lote recebido primeiro é o primeiro a ser consumido.
+    return [...list].sort(
+      (a, b) =>
+        new Date(a.receivedAt).getTime() - new Date(b.receivedAt).getTime() ||
+        a.lotId - b.lotId,
+    );
+  }, [rawLots, perishable]);
   const lotsTotal = lots.reduce((sum, lot) => sum + lot.quantity, 0);
   const quantityMismatch =
     item !== null && lots.length > 0 && lotsTotal !== item.currentQuantity;
@@ -60,9 +81,9 @@ export function StockItemLotsDialog({
       open={item !== null}
       title={item?.name ?? "Lotes"}
       subtitle={
-        policies.usesPerishableExpiry
+        perishable
           ? "Validade dos lotes (vence primeiro no topo)"
-          : "Lotes em estoque (FIFO por recebimento)"
+          : "Lotes em estoque (FIFO: recebido primeiro, consumido primeiro)"
       }
       wide
       onClose={onClose}
@@ -98,7 +119,9 @@ export function StockItemLotsDialog({
 
           {!lotsQuery.isLoading && !lotsQuery.isError && lots.length === 0 ? (
             <p className="text-muted-foreground text-sm">
-              Nenhum lote com validade registrado para este item.
+              {perishable
+                ? "Nenhum lote com validade registrado para este item."
+                : "Nenhum lote registrado para este item."}
             </p>
           ) : null}
 
@@ -107,32 +130,65 @@ export function StockItemLotsDialog({
               <table className="w-full min-w-[420px] border-collapse text-sm">
                 <thead>
                   <tr className="border-border text-muted-foreground border-b text-left text-xs tracking-wider uppercase">
-                    <th className="py-2 pr-3 font-medium">Validade</th>
+                    <th className="py-2 pr-3 font-medium">
+                      {perishable ? "Validade" : "Recebimento"}
+                    </th>
                     <th className="py-2 pr-3 font-medium">Qtd.</th>
-                    <th className="py-2 pr-3 font-medium">Dias</th>
+                    <th className="py-2 pr-3 font-medium">
+                      {perishable ? "Dias" : "Em estoque"}
+                    </th>
                     <th className="py-2 font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {lots.map((lot) => {
-                    const status = statusOfLot(lot.daysUntilExpiry);
-                    const cfg = lotStatusConfig[status];
+                    const stored = daysInStock(lot.receivedAt, now);
+                    const aged = !perishable && stored > agingThreshold;
+                    const status = perishable
+                      ? statusOfLot(lot.daysUntilExpiry)
+                      : aged
+                        ? "critical"
+                        : "ok";
+                    const cfg =
+                      !perishable && aged
+                        ? {
+                            label: `Parado > ${agingThreshold}d`,
+                            className: lotStatusConfig.critical.className,
+                          }
+                        : lotStatusConfig[status];
                     return (
                       <tr
                         key={lot.lotId}
                         className="border-border border-b last:border-0"
                       >
                         <td className="py-2.5 pr-3">
-                          {formatDate(lot.expiresAt)}
-                          <span className="text-muted-foreground block text-xs">
-                            recebido {formatDate(lot.receivedAt)}
-                          </span>
+                          {perishable ? (
+                            <>
+                              {lot.expiresAt
+                                ? formatDate(lot.expiresAt)
+                                : "Sem validade"}
+                              <span className="text-muted-foreground block text-xs">
+                                recebido {formatDate(lot.receivedAt)}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              {formatDate(lot.receivedAt)}
+                              <span className="text-muted-foreground block text-xs">
+                                {lot.expiresAt
+                                  ? `validade ${formatDate(lot.expiresAt)}`
+                                  : "Não perecível"}
+                              </span>
+                            </>
+                          )}
                         </td>
                         <td className="py-2.5 pr-3">
                           {lot.quantity} {item.unit}
                         </td>
                         <td className="py-2.5 pr-3">
-                          {daysLabel(lot.daysUntilExpiry)}
+                          {perishable
+                            ? daysLabel(lot.daysUntilExpiry)
+                            : `${stored} ${stored === 1 ? "dia" : "dias"}`}
                         </td>
                         <td className="py-2.5">
                           <span

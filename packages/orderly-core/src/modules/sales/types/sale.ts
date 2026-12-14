@@ -24,6 +24,7 @@ export type Sale = {
   deliveryNumber: string;
   deliveryNeighborhood: string;
   deliveryCity: string;
+  deliveryState: string | null;
   deliveryZipCode: string;
 };
 

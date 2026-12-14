@@ -5,12 +5,13 @@ import { Bike, ChevronRight, Receipt } from "lucide-react";
 import { useActiveOrders } from "../hooks/use-orders";
 import {
   canConfirmDelivery,
-  getStatusConfig,
   shortOrderId,
 } from "../lib/order-status";
+import { useStatusConfig } from "../hooks/use-status-config";
 
 /** Pílula fixa no cardápio. Some sozinha quando não há pedido em andamento. */
 export function ActiveOrderBanner() {
+  const getStatusConfig = useStatusConfig();
   const { activeOrders } = useActiveOrders(true);
 
   const count = activeOrders.length;

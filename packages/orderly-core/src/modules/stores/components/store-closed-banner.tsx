@@ -1,12 +1,14 @@
 "use client";
 
 import { Clock, PauseCircle } from "lucide-react";
+import { useOrderlyConfig } from "../../../provider/OrderlyContext";
 import type { Store } from "../types/store";
 import { toTimeInputValue } from "../lib/time";
 
 /** Avisa que a loja não está aceitando pedidos. Não renderiza quando está aberta. */
 export function StoreClosedBanner({ store }: { store: Store | undefined }) {
-  if (!store || store.status === "ABERTA") return null;
+  const { policies } = useOrderlyConfig();
+  if (policies.alwaysOpen || !store || store.status === "ABERTA") return null;
 
   const paused = store.status === "PAUSADA";
   const Icon = paused ? PauseCircle : Clock;

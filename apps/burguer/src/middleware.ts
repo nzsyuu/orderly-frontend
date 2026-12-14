@@ -1,6 +1,22 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-const AUTH_COOKIE = "token";
+// Cookie HTTP-only do JWT emitido pela instance-burguer (:8080). O nome
+// exato pode variar entre versões do backend, então aceitamos o configurado
+// em AUTH_COOKIE_NAME (padrão "orderly_burger_token") ou qualquer cookie cujo
+// nome contenha "token"/"jwt". A validação real da sessão é feita pelo backend
+// e pelo AuthGate do core.
+const AUTH_COOKIE_NAME =
+  process.env.AUTH_COOKIE_NAME ?? "orderly_burger_token";
+const AUTH_COOKIE_PATTERN = /token|jwt/i;
+
+function hasAuthCookie(request: NextRequest) {
+  return request.cookies
+    .getAll()
+    .some(
+      ({ name }) =>
+        name === AUTH_COOKIE_NAME || AUTH_COOKIE_PATTERN.test(name),
+    );
+}
 
 const publicPaths = [
   "/login",
@@ -45,7 +61,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const hasToken = request.cookies.has(AUTH_COOKIE);
+  const hasToken = hasAuthCookie(request);
 
   if (isPublicPath(pathname)) {
     if (hasToken && (pathname === "/login" || pathname === "/cadastro")) {

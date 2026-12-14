@@ -4,7 +4,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import type {
   DailyInsights,
   ExpiringLot,
-  PromotionSuggestion,
+  LotAction,
 } from "../modules/insights/types/insights";
 import type { Product } from "../modules/products/types/product";
 import type { SaleStatus } from "../modules/sales/types/sale";
@@ -19,7 +19,7 @@ export interface CatalogCategoryGroup {
 
 export interface CriticalLotEvaluation {
   expiringLots: ExpiringLot[];
-  promotionSuggestions: PromotionSuggestion[];
+  lotActions: LotAction[];
   insights: DailyInsights;
 }
 
@@ -48,6 +48,20 @@ export interface OrderlyDomainLabels {
   demandPanelTitle?: string;
   demandPanelDescription?: string;
   storefrontLinkLabel?: string;
+  /** Rótulo do campo `maxOrdersInProgress` nas configurações da loja */
+  maxOrdersLabel?: string;
+  /** Texto auxiliar do campo `maxOrdersInProgress` */
+  maxOrdersHelp?: string;
+  /** Texto da pausa automática nas configurações da loja */
+  automaticPauseHelp?: string;
+  /** Mensagem quando não há demanda prevista no painel de insights */
+  demandEmptyMessage?: string;
+  /** Descrição do painel de lista de compras sugerida */
+  purchaseListDescription?: string;
+  /** Textos de etapas do pedido específicos da instância */
+  orderStatusText?: Partial<
+    Record<string, { label?: string; description?: string }>
+  >;
 }
 
 export interface AddressValidationInput {
@@ -57,15 +71,42 @@ export interface AddressValidationInput {
   zipCode: string;
 }
 
+export interface OrderChargeLine {
+  id: string;
+  label: string;
+  amount: number;
+}
+
+export interface OrderChargesInput {
+  subTotal: number;
+  /** Soma das quantidades de todos os itens */
+  itemCount: number;
+}
+
+export interface InsightsHeadline {
+  title: string;
+  note?: string;
+}
+
 export interface OrderlyUiPolicies {
   /** Define em quais status a UI habilita a ação de cancelamento pelo usuário/operador */
   canCancelSale: (status: SaleStatus | string) => boolean;
   /** Define se o formulário e a tabela de lotes destacam validade perecível */
   usesPerishableExpiry: boolean;
+  /** Quando true, a loja recebe pedidos a qualquer hora (não exibe status de fechada nem bloqueia pedidos na vitrine) */
+  alwaysOpen?: boolean;
   /** Validação de endereço específica da instância (retorna mensagem de erro ou null) */
   validateAddress?: (input: AddressValidationInput) => string | null;
   /** Aviso opcional exibido no topo do formulário de cadastro de endereço */
   addressRestrictionNotice?: ReactNode;
+  /** Encargos adicionais embutidos no total do pedido pelo backend (além do frete) */
+  orderCharges?: (input: OrderChargesInput) => OrderChargeLine[];
+  /** Aviso extra exibido ao confirmar o cancelamento de um pedido naquele status */
+  cancelWarning?: (status: SaleStatus | string) => string | null;
+  /** Dias em estoque a partir dos quais um lote é considerado envelhecido (FIFO) */
+  lotAgingThresholdDays?: number;
+  /** Cabeçalho do painel de insights, quando a instância usa outro horizonte de previsão */
+  insightsHeadline?: (insights: DailyInsights) => InsightsHeadline | null;
   /** Agrupamento de produtos em categorias na vitrine */
   categorizeProducts?: (products: Product[]) => CatalogCategoryGroup[];
 }
@@ -74,6 +115,7 @@ export interface CheckoutPricingContext {
   subTotal: number;
   deliveryFee: number;
   total: number;
+  charges: OrderChargeLine[];
 }
 
 export interface OrderlyComponentSlots {

@@ -92,9 +92,22 @@ export function getApiErrorMessage(
   }
 
   if (axios.isAxiosError(error)) {
-    const message = error.response?.data?.message;
-    if (typeof message === "string" && message.trim()) {
+    const data = error.response?.data as
+      | { message?: unknown; detail?: unknown }
+      | undefined;
+    const message =
+      typeof data?.message === "string" && data.message.trim()
+        ? data.message
+        : typeof data?.detail === "string" && data.detail.trim()
+          ? data.detail
+          : null;
+
+    if (message) {
       return translateApiMessage(message);
+    }
+
+    if (error.response?.status === 422) {
+      return "A operação não pôde ser processada pelas regras de negócio.";
     }
   }
 

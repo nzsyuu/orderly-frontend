@@ -6,6 +6,9 @@ export {
   type CatalogCategoryGroup,
   type CheckoutPricingContext,
   type CriticalLotEvaluation,
+  type InsightsHeadline,
+  type OrderChargeLine,
+  type OrderChargesInput,
   type OrderlyComponentSlots,
   type OrderlyDomainLabels,
   type OrderlyInstanceConfig,
@@ -90,7 +93,7 @@ export type { Sale, SaleStatus } from "./modules/sales/types/sale";
 export type {
   DailyInsights,
   ExpiringLot,
-  PromotionSuggestion,
+  LotAction,
 } from "./modules/insights/types/insights";
 export {
   statusOfLot,

@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRegisterMovement } from "../hooks/use-stock-items";
 import type { StockItem } from "../types/stock-item";
 import {
-  movementFormSchema,
+  createMovementFormSchema,
   type MovementFormValues,
 } from "../schemas/stock-item-form";
+import { useOrderlyConfig } from "../../../provider/OrderlyContext";
 import { getApiErrorMessage } from "../../../shared/http/api-error";
 import { Button } from "../../../shared/ui/button";
 import { fieldClassName, Modal } from "../../../shared/ui/modal";
@@ -28,6 +29,12 @@ export function RegisterMovementDialog({
   item,
   onClose,
 }: RegisterMovementDialogProps) {
+  const { policies } = useOrderlyConfig();
+  const requiresExpiry = policies.usesPerishableExpiry;
+  const movementSchema = useMemo(
+    () => createMovementFormSchema(requiresExpiry),
+    [requiresExpiry],
+  );
   const registerMovement = useRegisterMovement();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
@@ -37,7 +44,7 @@ export function RegisterMovementDialog({
     control,
     formState: { errors },
   } = useForm<MovementFormValues>({
-    resolver: zodResolver(movementFormSchema),
+    resolver: zodResolver(movementSchema),
     defaultValues: {
       type: "ENTRADA",
       quantity: 1,
@@ -124,7 +131,7 @@ export function RegisterMovementDialog({
         {type === "ENTRADA" ? (
           <label className="flex flex-col gap-1.5">
             <span className="text-foreground text-sm font-medium">
-              Data de validade
+              Data de validade{requiresExpiry ? "" : " (opcional)"}
             </span>
             <input
               type="date"
@@ -137,13 +144,17 @@ export function RegisterMovementDialog({
               </span>
             ) : (
               <span className="text-muted-foreground text-xs">
-                Obrigatória na entrada. A saída usa o lote que vence primeiro.
+                {requiresExpiry
+                  ? "Obrigatória na entrada. A saída usa o lote que vence primeiro."
+                  : "Opcional: peças não perecíveis não precisam de validade."}
               </span>
             )}
           </label>
         ) : (
           <p className="text-muted-foreground text-xs">
-            O sistema baixa automaticamente o lote que vence primeiro (FEFO).
+            {requiresExpiry
+              ? "O sistema baixa automaticamente o lote que vence primeiro (FEFO)."
+              : "O sistema baixa automaticamente o lote recebido primeiro (FIFO)."}
           </p>
         )}
 

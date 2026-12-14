@@ -70,9 +70,10 @@ export type StockLot = {
   lotId: number;
   stockItemId: number;
   quantity: number;
-  expiresAt: string;
+  /** `null` quando o lote não tem validade (itens não perecíveis). */
+  expiresAt: string | null;
   receivedAt: string;
-  daysUntilExpiry: number;
+  daysUntilExpiry: number | null;
 };
 
 export type LotExpiryStatus = "expired" | "critical" | "ok";
@@ -83,7 +84,8 @@ export function statusOfItem(item: StockItem): StockStatus {
   return "ok";
 }
 
-export function statusOfLot(daysUntilExpiry: number): LotExpiryStatus {
+export function statusOfLot(daysUntilExpiry: number | null): LotExpiryStatus {
+  if (daysUntilExpiry === null) return "ok";
   if (daysUntilExpiry < 0) return "expired";
   if (daysUntilExpiry <= 3) return "critical";
   return "ok";

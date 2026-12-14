@@ -314,6 +314,12 @@ export function OrdersBoard() {
                             <span>
                               {sale.deliveryStreet}, {sale.deliveryNumber} ·{" "}
                               {sale.deliveryNeighborhood}
+                              {sale.deliveryCity
+                                ? `, ${sale.deliveryCity}`
+                                : ""}
+                              {sale.deliveryState
+                                ? ` - ${sale.deliveryState}`
+                                : ""}
                             </span>
                           </p>
 
@@ -409,7 +415,11 @@ export function OrdersBoard() {
         title="Cancelar este pedido?"
         description={
           cancelingSale
-            ? `O pedido #${cancelingSale.saleId.slice(0, 6).toUpperCase()} (${formatBRL(cancelingSale.totalAmount)}) será marcado como cancelado.`
+            ? `O pedido #${cancelingSale.saleId.slice(0, 6).toUpperCase()} (${formatBRL(cancelingSale.totalAmount)}) será marcado como cancelado.${
+                policies.cancelWarning?.(cancelingSale.status)
+                  ? ` ${policies.cancelWarning(cancelingSale.status)}`
+                  : ""
+              }`
             : ""
         }
         confirmLabel="Cancelar pedido"

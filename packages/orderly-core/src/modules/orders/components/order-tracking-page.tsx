@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { AuthGate } from "../../auth/components/auth-gate";
 import { CustomerHeader } from "../../shell/components/customer-header";
+import { useStatusConfig } from "../hooks/use-status-config";
 import { OrderStatusBadge } from "./order-status-badge";
 import { OrderStatusStepper } from "./order-status-stepper";
 import {
@@ -21,7 +22,6 @@ import {
 } from "../hooks/use-orders";
 import {
   canConfirmDelivery,
-  getStatusConfig,
   isActiveOrder,
   shortOrderId,
 } from "../lib/order-status";
@@ -67,6 +67,7 @@ export function OrderTrackingPage(props: OrderTrackingPageProps) {
 
 function OrderTracking({ saleId, isNew }: OrderTrackingPageProps) {
   const { labels, policies } = useOrderlyConfig();
+  const getStatusConfig = useStatusConfig();
   const order = useOrder(saleId);
   const products = useProducts();
   const cancelOrder = useCancelOrder();
@@ -136,7 +137,24 @@ function OrderTracking({ saleId, isNew }: OrderTrackingPageProps) {
       ? labels.orderDeliveredMessage
       : cfg.description;
   const StatusIcon = cfg.icon;
-  const subtotal = Math.max(0, data.totalAmount - data.deliveryFee);
+  const itemsSubtotal = data.items.reduce((sum, item) => sum + item.subtotal, 0);
+  const chargeLines =
+    policies.orderCharges?.({
+      subTotal: itemsSubtotal,
+      itemCount: data.items.reduce((sum, item) => sum + item.quantity, 0),
+    }) ?? [];
+  const chargesSum = chargeLines.reduce((sum, line) => sum + line.amount, 0);
+  // Sem política de encargos, mantém o cálculo original (total - frete).
+  const subtotal =
+    chargeLines.length > 0
+      ? itemsSubtotal
+      : Math.max(0, data.totalAmount - data.deliveryFee);
+  // Encargos efetivamente cobrados (resíduo), para a soma bater com totalAmount.
+  const chargesResidual =
+    Math.round((data.totalAmount - itemsSubtotal - data.deliveryFee) * 100) /
+    100;
+  const showCharges = chargeLines.length > 0 && chargesResidual > 0;
+  const chargesMatch = Math.abs(chargesSum - chargesResidual) < 0.01;
   const showCancel = policies.canCancelSale(data.status);
   const showDeliver = canConfirmDelivery(data.status);
   const hasPrimaryAction = showCancel || showDeliver;
@@ -237,6 +255,7 @@ function OrderTracking({ saleId, isNew }: OrderTrackingPageProps) {
             {data.deliveryStreet}, {data.deliveryNumber}
             <br />
             {data.deliveryNeighborhood}, {data.deliveryCity}
+            {data.deliveryState ? ` - ${data.deliveryState}` : ""}
             <br />
             CEP: {data.deliveryZipCode}
           </p>
@@ -284,6 +303,25 @@ function OrderTracking({ saleId, isNew }: OrderTrackingPageProps) {
                 {formatBRL(subtotal)}
               </span>
             </div>
+            {showCharges && chargesMatch ? (
+              chargeLines.map((line) => (
+                <div key={line.id} className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">{line.label}</span>
+                  <span className="text-foreground tabular">
+                    {formatBRL(line.amount)}
+                  </span>
+                </div>
+              ))
+            ) : showCharges ? (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {chargeLines.map((line) => line.label).join(" + ")}
+                </span>
+                <span className="text-foreground tabular">
+                  {formatBRL(chargesResidual)}
+                </span>
+              </div>
+            ) : null}
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Taxa de entrega</span>
               <span className="text-foreground tabular">
@@ -356,7 +394,11 @@ function OrderTracking({ saleId, isNew }: OrderTrackingPageProps) {
       <ConfirmDialog
         open={cancelOpen}
         title="Cancelar este pedido?"
-        description={`O pedido #${shortOrderId(saleId)} será cancelado e você não poderá desfazer.`}
+        description={`O pedido #${shortOrderId(saleId)} será cancelado e você não poderá desfazer.${
+          policies.cancelWarning?.(data.status)
+            ? ` ${policies.cancelWarning(data.status)}`
+            : ""
+        }`}
         confirmLabel="Cancelar pedido"
         cancelLabel="Manter pedido"
         tone="destructive"

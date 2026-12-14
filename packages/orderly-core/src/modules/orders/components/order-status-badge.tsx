@@ -1,6 +1,7 @@
-import { getStatusConfig } from "../lib/order-status";
+import { useStatusConfig } from "../hooks/use-status-config";
 
 export function OrderStatusBadge({ status }: { status: string }) {
+  const getStatusConfig = useStatusConfig();
   const cfg = getStatusConfig(status);
 
   return (

@@ -5,7 +5,7 @@ const assumptionsSchema = z.object({
   stockScope: z.string(),
   demandScope: z.string(),
   forecastMethod: z.string(),
-  forecastWeeks: z.coerce.number(),
+  historyLookbackDays: z.coerce.number().catch(0),
   note: z.string(),
 });
 
@@ -14,6 +14,7 @@ const productDemandSchema = z.object({
   productName: z.string(),
   unitPrice: z.coerce.number(),
   predictedQuantity: z.coerce.number(),
+  dailyDemandRate: z.coerce.number().catch(0),
   method: z.string(),
   sampleSize: z.coerce.number(),
   confidence: z.string(),
@@ -55,10 +56,13 @@ const suggestedProductSchema = z.object({
   predictedQuantityToday: z.coerce.number(),
 });
 
-const promotionSuggestionSchema = z.object({
+const lotActionSchema = z.object({
+  actionType: z.string(),
+  reason: z.string().default(""),
   stockItemId: z.coerce.number(),
   lotId: z.coerce.number(),
-  expiresAt: z.string(),
+  expiresAt: z.string().nullish(),
+  receivedAt: z.string().nullish(),
   quantityInLot: z.coerce.number(),
   suggestedProducts: z.array(suggestedProductSchema).default([]),
 });
@@ -75,7 +79,7 @@ export const insightsResponseSchema = z.object({
   purchaseSuggestions: z.array(purchaseSuggestionSchema).default([]),
   criticalStock: z.array(criticalStockSchema).default([]),
   expiringLots: z.array(expiringLotSchema).default([]),
-  promotionSuggestions: z.array(promotionSuggestionSchema).default([]),
+  lotActions: z.array(lotActionSchema).default([]),
 });
 
 export function parseInsights(data: unknown): DailyInsights {
@@ -83,5 +87,10 @@ export function parseInsights(data: unknown): DailyInsights {
   return {
     ...parsed,
     storeId: parsed.storeId ?? null,
+    lotActions: parsed.lotActions.map((action) => ({
+      ...action,
+      expiresAt: action.expiresAt ?? null,
+      receivedAt: action.receivedAt ?? null,
+    })),
   };
 }

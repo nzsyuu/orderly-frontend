@@ -26,6 +26,10 @@ const saleResponseSchema = z
     deliveryNumber: z.string(),
     deliveryNeighborhood: z.string(),
     deliveryCity: z.string(),
+    deliveryState: z
+      .string()
+      .nullish()
+      .transform((v) => v ?? null),
     deliveryZipCode: z.string(),
   })
   .passthrough();
@@ -49,6 +53,7 @@ export function parseSaleResponse(data: unknown): SaleResponse {
     deliveryNumber: parsed.deliveryNumber,
     deliveryNeighborhood: parsed.deliveryNeighborhood,
     deliveryCity: parsed.deliveryCity,
+    deliveryState: parsed.deliveryState,
     deliveryZipCode: parsed.deliveryZipCode,
   };
 }

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Clock, MapPin, RotateCcw, Store as StoreIcon } from "lucide-react";
+import { useOrderlyConfig } from "../../../provider/OrderlyContext";
 import { StoreStatusBadge } from "./store-status-badge";
 import {
   useClearStoreManualStatus,
@@ -206,6 +207,7 @@ function StatusCard({ store }: { store: Store }) {
 }
 
 function SettingsCard({ store }: { store: Store }) {
+  const { labels } = useOrderlyConfig();
   const updateSettings = useUpdateStoreSettings();
   const {
     register,
@@ -285,7 +287,7 @@ function SettingsCard({ store }: { store: Store }) {
 
         <label className="flex flex-col gap-1.5">
           <span className="text-foreground text-sm font-medium">
-            Limite de pedidos simultâneos em produção
+            {labels.maxOrdersLabel ?? "Limite de pedidos simultâneos em produção"}
           </span>
           <input
             type="number"
@@ -297,6 +299,10 @@ function SettingsCard({ store }: { store: Store }) {
           {errors.maxOrdersInProgress ? (
             <span className="text-destructive text-xs">
               {errors.maxOrdersInProgress.message}
+            </span>
+          ) : labels.maxOrdersHelp ? (
+            <span className="text-muted-foreground text-xs">
+              {labels.maxOrdersHelp}
             </span>
           ) : null}
         </label>
@@ -312,8 +318,8 @@ function SettingsCard({ store }: { store: Store }) {
               Pausa automática de segurança
             </span>
             <span className="text-muted-foreground block text-xs">
-              Pausa novos pedidos no cardápio assim que a fila atingir o limite
-              acima.
+              {labels.automaticPauseHelp ??
+                "Pausa novos pedidos no cardápio assim que a fila atingir o limite acima."}
             </span>
           </div>
         </label>

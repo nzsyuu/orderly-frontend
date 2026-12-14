@@ -26,7 +26,7 @@ export function InsightsBriefing({
   isError,
   errorMessage,
 }: InsightsBriefingProps) {
-  const { labels, slots } = useOrderlyConfig();
+  const { labels, slots, policies } = useOrderlyConfig();
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -66,16 +66,20 @@ export function InsightsBriefing({
     (row) => row.quantityToBuy > 0,
   );
 
+  const headline = policies.insightsHeadline?.(insights) ?? null;
+
   return (
     <div className="flex flex-col gap-5">
       {/* Faixa de contexto da previsão */}
       <div className="bg-sidebar text-sidebar-foreground flex flex-col justify-between gap-2 rounded-2xl px-5 py-4 sm:flex-row sm:items-center">
         <div>
           <p className="font-condensed text-sidebar-foreground text-xl font-bold capitalize">
-            {weekdayLabel(insights.weekday)}, {formatDate(insights.targetDate)}
+            {headline?.title ??
+              `${weekdayLabel(insights.weekday)}, ${formatDate(insights.targetDate)}`}
           </p>
           <p className="text-sidebar-foreground/70 text-xs">
-            {insights.assumptions.note ||
+            {headline?.note ||
+              insights.assumptions.note ||
               "Previsão calculada a partir do histórico de vendas da loja para este dia da semana."}
           </p>
         </div>
@@ -97,8 +101,8 @@ export function InsightsBriefing({
         >
           {demand.every((row) => row.predictedQuantity === 0) ? (
             <Empty>
-              Sem demanda prevista para este dia. No ambiente de demonstração, o
-              histórico está concentrado às terças e sextas-feiras.
+              {labels.demandEmptyMessage ??
+                "Sem demanda prevista para este dia. No ambiente de demonstração, o histórico está concentrado às terças e sextas-feiras."}
             </Empty>
           ) : (
             <ul className="flex flex-col gap-3">
@@ -138,7 +142,10 @@ export function InsightsBriefing({
 
         <Panel
           title="Lista de compras sugerida"
-          description="Insumos para repor antes do turno começar."
+          description={
+            labels.purchaseListDescription ??
+            "Insumos para repor antes do turno começar."
+          }
           action={
             <Link
               href="/estoque"
@@ -226,7 +233,7 @@ export function InsightsBriefing({
 
         {slots.renderCriticalLotsPanel({
           expiringLots: insights.expiringLots,
-          promotionSuggestions: insights.promotionSuggestions,
+          lotActions: insights.lotActions,
           insights,
         })}
       </div>

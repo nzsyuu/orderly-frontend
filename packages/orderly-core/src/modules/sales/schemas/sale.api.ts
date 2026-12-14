@@ -46,6 +46,10 @@ export const saleListItemSchema = z
       .string()
       .nullish()
       .transform((v) => v ?? ""),
+    deliveryState: z
+      .string()
+      .nullish()
+      .transform((v) => v ?? null),
     deliveryZipCode: z
       .string()
       .nullish()
@@ -70,6 +74,7 @@ export function parseSale(data: unknown): Sale {
     deliveryNumber: parsed.deliveryNumber,
     deliveryNeighborhood: parsed.deliveryNeighborhood,
     deliveryCity: parsed.deliveryCity,
+    deliveryState: parsed.deliveryState,
     deliveryZipCode: parsed.deliveryZipCode,
   };
 }

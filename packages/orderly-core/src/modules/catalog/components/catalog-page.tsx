@@ -35,7 +35,10 @@ export function CatalogPage() {
   const isLoggedIn = !!session.data;
   const products = useProducts();
   const store = useStore();
-  const canOrder = !store.data || store.data.status === "ABERTA";
+  const canOrder =
+    Boolean(policies.alwaysOpen) ||
+    !store.data ||
+    store.data.status === "ABERTA";
   const addToCart = useAddToCart();
   const updateCartItem = useUpdateCartItem();
   const cart = useCart(isLoggedIn);

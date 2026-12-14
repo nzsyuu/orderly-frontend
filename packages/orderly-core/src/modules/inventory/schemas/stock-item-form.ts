@@ -59,7 +59,8 @@ export type UpdateStockItemFormValues = z.infer<
   typeof updateStockItemFormSchema
 >;
 
-export const movementFormSchema = z
+export function createMovementFormSchema(requiresExpiry: boolean) {
+  return z
   .object({
     type: z.enum(["ENTRADA", "SAIDA", "PERDA"]),
     quantity: z
@@ -75,6 +76,8 @@ export const movementFormSchema = z
   })
   .superRefine((values, ctx) => {
     if (values.type !== "ENTRADA") return;
+    const hasValue = !!values.expiresAt;
+    if (!requiresExpiry && !hasValue) return;
     if (!values.expiresAt || !/^\d{4}-\d{2}-\d{2}$/.test(values.expiresAt)) {
       ctx.addIssue({
         code: "custom",
@@ -83,6 +86,9 @@ export const movementFormSchema = z
       });
     }
   });
+}
+
+export const movementFormSchema = createMovementFormSchema(true);
 
 export type MovementFormValues = z.infer<typeof movementFormSchema>;
 
