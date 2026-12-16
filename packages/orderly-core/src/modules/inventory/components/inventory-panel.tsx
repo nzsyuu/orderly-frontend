@@ -156,7 +156,7 @@ function getPaginationRange(
 }
 
 export function InventoryPanel() {
-  const { labels } = useOrderlyConfig();
+  const { labels, policies } = useOrderlyConfig();
   const searchParams = useSearchParams();
 
   // Depósitos disponíveis
@@ -211,12 +211,14 @@ export function InventoryPanel() {
   const categories = useMemo(() => {
     return [
       { label: "Todas", value: "todos" },
-      ...stockCategoryOptions().map((category) => ({
-        label: category,
-        value: category,
-      })),
+      ...stockCategoryOptions(undefined, policies.stockCategories).map(
+        (category) => ({
+          label: category,
+          value: category,
+        }),
+      ),
     ];
-  }, []);
+  }, [policies.stockCategories]);
 
   // Parâmetros para a API conforme CONTRATO-API-ESTOQUE.md
   const apiParams: ListStockItemsParams = useMemo(() => {
@@ -359,6 +361,12 @@ export function InventoryPanel() {
         }
       />
 
+      {labels.productionLossNotice ? (
+        <div className="border-info/30 bg-info/10 text-foreground rounded-xl border px-4 py-3 text-xs">
+          {labels.productionLossNotice}
+        </div>
+      ) : null}
+
       {/* Seletor de Depósito / Estoque (quando houver múltiplos) */}
       {stocks.length > 1 && (
         <div className="border-border bg-card flex flex-wrap items-center gap-2 rounded-2xl border p-2.5">
@@ -473,7 +481,7 @@ export function InventoryPanel() {
           </div>
 
           {/* Filtro horizontal de categorias */}
-          <div className="-mx-1 flex scrollbar-thin gap-1.5 overflow-x-auto px-1 pb-0.5">
+          <div className="scrollbar-thin -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
             {categories.map((item) => {
               const active = filter === item.value;
               return (

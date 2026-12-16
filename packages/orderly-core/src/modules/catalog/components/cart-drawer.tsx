@@ -19,7 +19,7 @@ type CartDrawerProps = {
 };
 
 export function CartDrawer({ open, onClose }: CartDrawerProps) {
-  const { labels } = useOrderlyConfig();
+  const { labels, policies } = useOrderlyConfig();
   const cart = useCart();
   const updateItem = useUpdateCartItem();
   const removeItem = useRemoveCartItem();
@@ -58,6 +58,12 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
   const items = cart.data?.items ?? [];
   const subTotal = cart.data?.subTotal ?? 0;
   const isEmpty = items.length === 0;
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const charges =
+    policies.orderCharges?.({ subTotal, itemCount, lineCount: items.length }) ??
+    [];
+  const chargesTotal = charges.reduce((sum, line) => sum + line.amount, 0);
+  const estimatedSubtotal = Math.round((subTotal + chargesTotal) * 100) / 100;
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -100,7 +106,8 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
                 Sua sacola está vazia
               </p>
               <p className="text-muted-foreground mt-1 text-xs">
-                Escolha itens em {labels.productPlural.toLowerCase()} para montar seu pedido.
+                Escolha itens em {labels.productPlural.toLowerCase()} para
+                montar seu pedido.
               </p>
             </div>
           ) : (
@@ -175,12 +182,39 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
         {/* Footer */}
         {!isEmpty && (
           <div className="border-border border-t p-5">
-            <div className="mb-4 flex items-baseline justify-between">
-              <span className="text-muted-foreground text-sm">Subtotal</span>
-              <span className="font-condensed tabular text-foreground text-2xl font-extrabold">
-                {formatBRL(subTotal)}
-              </span>
-            </div>
+            {charges.length > 0 ? (
+              <div className="mb-4 flex flex-col gap-1.5">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Subtotal</span>
+                  <span className="text-foreground tabular">
+                    {formatBRL(subTotal)}
+                  </span>
+                </div>
+                {charges.map((line) => (
+                  <div key={line.id} className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">{line.label}</span>
+                    <span className="text-foreground tabular">
+                      {formatBRL(line.amount)}
+                    </span>
+                  </div>
+                ))}
+                <div className="border-border mt-1 flex items-baseline justify-between border-t pt-2">
+                  <span className="text-foreground text-sm font-semibold">
+                    Prévia (sem frete)
+                  </span>
+                  <span className="font-condensed tabular text-foreground text-2xl font-extrabold">
+                    {formatBRL(estimatedSubtotal)}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="mb-4 flex items-baseline justify-between">
+                <span className="text-muted-foreground text-sm">Subtotal</span>
+                <span className="font-condensed tabular text-foreground text-2xl font-extrabold">
+                  {formatBRL(subTotal)}
+                </span>
+              </div>
+            )}
 
             <div className="flex gap-2">
               <Button

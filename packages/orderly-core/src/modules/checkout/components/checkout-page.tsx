@@ -78,7 +78,9 @@ export function CheckoutPage() {
 
   const deliveryFee = freight.data?.deliveryFee ?? 0;
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const charges = policies.orderCharges?.({ subTotal, itemCount }) ?? [];
+  const charges =
+    policies.orderCharges?.({ subTotal, itemCount, lineCount: items.length }) ??
+    [];
   const chargesTotal = charges.reduce((sum, line) => sum + line.amount, 0);
   // Mesmo arredondamento HALF_UP em 2 casas do backend
   const total = Math.round((subTotal + chargesTotal + deliveryFee) * 100) / 100;
@@ -323,7 +325,17 @@ export function CheckoutPage() {
                   )}
                 </span>
               </div>
-              {slots.renderPricingExtras?.({ subTotal, deliveryFee, total, charges })}
+              {labels.deliveryFeeNote ? (
+                <p className="text-muted-foreground -mt-1 text-xs">
+                  {labels.deliveryFeeNote}
+                </p>
+              ) : null}
+              {slots.renderPricingExtras?.({
+                subTotal,
+                deliveryFee,
+                total,
+                charges,
+              })}
               <div className="border-border mt-1 border-t pt-2">
                 <div className="flex items-baseline justify-between">
                   <span className="text-foreground font-semibold">Total</span>

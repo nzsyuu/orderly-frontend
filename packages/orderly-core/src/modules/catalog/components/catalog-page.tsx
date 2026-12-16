@@ -11,10 +11,7 @@ import {
 } from "../../cart/hooks/use-cart";
 import { CartDrawer } from "./cart-drawer";
 import { CatalogNavbar } from "./catalog-navbar";
-import {
-  CategoryNav,
-  sectionId,
-} from "./category-nav";
+import { CategoryNav, sectionId } from "./category-nav";
 import { ProductCard } from "./product-card";
 import { ProductModal } from "./product-modal";
 import { groupProductsByCategory } from "../lib/categories";
@@ -35,10 +32,7 @@ export function CatalogPage() {
   const isLoggedIn = !!session.data;
   const products = useProducts();
   const store = useStore();
-  const canOrder =
-    Boolean(policies.alwaysOpen) ||
-    !store.data ||
-    store.data.status === "ABERTA";
+  const canOrder = !store.data || store.data.status === "ABERTA";
   const addToCart = useAddToCart();
   const updateCartItem = useUpdateCartItem();
   const cart = useCart(isLoggedIn);

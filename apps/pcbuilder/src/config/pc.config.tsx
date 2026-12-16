@@ -1,11 +1,17 @@
 "use client";
 
-import type { OrderlyInstanceConfig } from "@orderly/core";
+import {
+  formatStoreHours,
+  isStore24h,
+  type OrderlyInstanceConfig,
+} from "@orderly/core";
 import { BundleSuggestionCard } from "@/components/BundleSuggestionCard";
 
-/** Parâmetros espelhados do backend (`PcBuilderPricingStrategy`). */
+/** Parâmetros espelhados do backend (`PcBuilderPricingStrategy` e `PcBuilderCapacityPolicy`). */
 const ASSEMBLY_FEE_PER_MACHINE = 250;
 const INSURANCE_RATE = 0.015;
+const HOURS_PER_MACHINE = 4; // app.pcbuilder.capacity.hours-per-machine
+const SHIFT_HOURS_PER_BENCH = 8; // app.pcbuilder.capacity.shift-hours-per-bench
 
 /** Arredondamento HALF_UP em 2 casas, como o backend. */
 function round2(value: number) {
@@ -51,9 +57,11 @@ export const pcBuilderConfig: OrderlyInstanceConfig = {
     storefrontLinkLabel: "Ver catálogo do cliente",
     maxOrdersLabel: "Número de bancadas técnicas (ESD)",
     maxOrdersHelp:
-      "Cada bancada comporta 8h de montagem no turno normal e 4h nas últimas 2h antes do fechamento. Cada pedido ativo consome 4h-homem.",
+      "Cada bancada disponibiliza 8h por turno (capacidade cheia 24h quando abertura = fechamento; metade nas últimas 2h se houver horário fixo de fechamento). Cada pedido em andamento consome 4h.",
     automaticPauseHelp:
-      "Pausa novos pedidos quando a carga em horas-homem atingir a capacidade das bancadas (considerando a redução nas 2h finais do turno).",
+      "Quando ativa, pausa novos pedidos ao atingir 100% da capacidade em horas-homem das bancadas até a liberação da fila.",
+    automaticModeDescription:
+      "Em modo 24h (00:00–00:00), a loja recebe pedidos continuamente sem janelas fixas de pausa e só entra em Pausada se a pausa automática estiver ativa e a fila atingir 100% das horas de bancada.",
     orderStatusText: {
       PENDENTE: {
         label: "Pedido recebido",
@@ -85,8 +93,71 @@ export const pcBuilderConfig: OrderlyInstanceConfig = {
         : null,
     // Hardware não perece: validade opcional, consumo FIFO por recebimento.
     usesPerishableExpiry: false,
-    // Loja de PCs recebe pedidos a qualquer hora, sem bloqueio por expediente.
-    alwaysOpen: true,
+    formatStoreHeaderHours: (store) => {
+      if (store.manualStatus === "PAUSADA") return "Pausa manual";
+      if (store.manualStatus === "FECHADA") return "Fechada manualmente";
+      if (isStore24h(store.openingTime, store.closingTime)) {
+        return "Pedidos 24h";
+      }
+      return formatStoreHours(store.openingTime, store.closingTime);
+    },
+    formatStoreScheduleSummary: (store) => {
+      if (isStore24h(store.openingTime, store.closingTime)) {
+        return "Modo 24 horas (recebimento contínuo)";
+      }
+      return `${formatStoreHours(store.openingTime, store.closingTime)} (50% de capacidade nas 2h finais)`;
+    },
+    describeStoreUnavailable: (store) => {
+      if (store.status === "PAUSADA") {
+        if (store.manualStatus === "PAUSADA") {
+          return {
+            title: "Recebimento de pedidos pausado manualmente",
+            detail:
+              "O laboratório de montagem pausou temporariamente novos pedidos. Você pode navegar pelos setups e voltar em instantes.",
+          };
+        }
+        return {
+          title: "Bancadas ESD em capacidade máxima",
+          detail:
+            "Recebemos pedidos 24h, mas 100% das horas de bancada estão ocupadas pelas montagens em andamento (4h por máquina). Assim que a fila liberar, novos pedidos voltam automaticamente.",
+        };
+      }
+      return null;
+    },
+    effectiveCapacity: (benches, context) => {
+      const fullHours = Math.max(1, benches * SHIFT_HOURS_PER_BENCH);
+      const pauseAtOrders = Math.max(
+        1,
+        Math.ceil(fullHours / HOURS_PER_MACHINE),
+      );
+      const maxOpenOrders = pauseAtOrders - 1;
+      const cutoffSuffix =
+        context && !context.is24hMode
+          ? `; nas últimas 2h antes do fechamento cai para ${Math.max(1, benches * (SHIFT_HOURS_PER_BENCH / 2))}h (pausa ao atingir ${Math.max(1, Math.ceil(Math.max(1, benches * (SHIFT_HOURS_PER_BENCH / 2)) / HOURS_PER_MACHINE))} pedidos)`
+          : "";
+      return {
+        value: fullHours,
+        label: `Capacidade efetiva: ${fullHours}h de bancada (${HOURS_PER_MACHINE}h/pedido) — comporta até ${maxOpenOrders} simultâneos e pausa ao atingir ${pauseAtOrders} pedidos${cutoffSuffix}.`,
+      };
+    },
+    storeOperatingNotice: (
+      <div className="border-info/30 bg-info/5 rounded-xl border p-3.5 text-xs">
+        <p className="text-foreground mb-1 text-sm font-semibold">
+          Recebimento de pedidos 24h (PcBuilderCapacityPolicy)
+        </p>
+        <p className="text-muted-foreground leading-relaxed">
+          Em modo 24h (<span className="tabular">00:00–00:00</span>), a loja
+          recebe pedidos a qualquer hora, sem janelas fixas de pausa. Quando a
+          pausa automática por capacidade está ativa, cada pedido em andamento
+          consome <strong className="text-foreground">4h de bancada</strong> e
+          cada bancada disponibiliza{" "}
+          <strong className="text-foreground">8h de capacidade</strong> (com
+          redução pela metade nas últimas 2h antes do fechamento caso um horário
+          fixo seja definido). Ao atingir 100% da capacidade das bancadas, novos
+          pedidos são pausados automaticamente até a liberação da fila.
+        </p>
+      </div>
+    ),
     lotAgingThresholdDays: 90,
     // Atendimento nacional: exige cidade e CEP com 8 dígitos numéricos.
     validateAddress: ({ city, zipCode }) => {

@@ -30,7 +30,9 @@ export function CreateStockItemDialog({
   open,
   onClose,
 }: CreateStockItemDialogProps) {
-  const { labels } = useOrderlyConfig();
+  const { labels, policies } = useOrderlyConfig();
+  const availableUnits = policies.stockUnits ?? STOCK_UNITS;
+  const defaultStockName = policies.defaultStockName ?? "Estoque principal";
   const stocksQuery = useStocks();
   const createStock = useCreateStock();
   const createStockItem = useCreateStockItem();
@@ -47,10 +49,10 @@ export function CreateStockItemDialog({
     resolver: zodResolver(createStockItemFormSchema),
     defaultValues: {
       stockId: NEW_STOCK_VALUE,
-      newStockName: "Estoque principal",
+      newStockName: defaultStockName,
       name: "",
       category: "",
-      unit: "un",
+      unit: availableUnits[0] ?? "un",
       currentQuantity: 0,
       minimumStock: 0,
       unitCost: 0,
@@ -87,7 +89,7 @@ export function CreateStockItemDialog({
             let stockId = Number(values.stockId);
             if (values.stockId === NEW_STOCK_VALUE) {
               const stock = await createStock.mutateAsync({
-                name: values.newStockName?.trim() || "Estoque principal",
+                name: values.newStockName?.trim() || defaultStockName,
               });
               stockId = stock.id;
             }
@@ -147,7 +149,9 @@ export function CreateStockItemDialog({
           <input
             {...register("name")}
             className={fieldClassName}
-            placeholder="Ex.: Queijo mussarela"
+            placeholder={
+              labels.stockItemNamePlaceholder ?? "Ex.: Queijo mussarela"
+            }
           />
           {errors.name && (
             <span className="text-destructive text-xs">
@@ -160,11 +164,13 @@ export function CreateStockItemDialog({
           <span className="text-foreground text-sm font-medium">Categoria</span>
           <select {...register("category")} className={fieldClassName}>
             <option value="">Selecione</option>
-            {stockCategoryOptions().map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
+            {stockCategoryOptions(undefined, policies.stockCategories).map(
+              (category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ),
+            )}
           </select>
           {errors.category && (
             <span className="text-destructive text-xs">
@@ -177,7 +183,7 @@ export function CreateStockItemDialog({
           <label className="flex flex-col gap-1.5">
             <span className="text-foreground text-sm font-medium">Unidade</span>
             <select {...register("unit")} className={fieldClassName}>
-              {STOCK_UNITS.map((unit) => (
+              {availableUnits.map((unit) => (
                 <option key={unit} value={unit}>
                   {unit}
                 </option>

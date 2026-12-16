@@ -6,13 +6,18 @@ export {
   type CatalogCategoryGroup,
   type CheckoutPricingContext,
   type CriticalLotEvaluation,
+  type EffectiveCapacity,
+  type EffectiveCapacityInput,
   type InsightsHeadline,
+  type LotStatusBadge,
+  type LotStatusTone,
   type OrderChargeLine,
   type OrderChargesInput,
   type OrderlyComponentSlots,
   type OrderlyDomainLabels,
   type OrderlyInstanceConfig,
   type OrderlyUiPolicies,
+  type StoreUnavailableCopy,
 } from "./provider/OrderlyContext";
 export {
   OrderlyProvider,
@@ -50,7 +55,11 @@ export {
 } from "./shared/lib/format";
 export { cn } from "./shared/lib/utils";
 export { apiClient, setApiBaseUrl } from "./shared/http/api-client";
-export { getApiErrorMessage } from "./shared/http/api-error";
+export {
+  BEAN_VALIDATION_ERROR,
+  getApiErrorMessage,
+  LOT_ALLOCATION_POLICY_ERROR,
+} from "./shared/http/api-error";
 export { ApiSessionSync } from "./shared/http/api-session-sync";
 
 // Shell & Auth Components
@@ -94,6 +103,7 @@ export type {
   DailyInsights,
   ExpiringLot,
   LotAction,
+  ProductDemand,
 } from "./modules/insights/types/insights";
 export {
   statusOfLot,
@@ -102,3 +112,8 @@ export {
 } from "./modules/inventory/types/stock-item";
 export type { Address } from "./modules/address/types/address";
 export type { Store, StoreStatus } from "./modules/stores/types/store";
+export {
+  formatStoreHours,
+  isStore24h,
+  toTimeInputValue,
+} from "./modules/stores/lib/time";

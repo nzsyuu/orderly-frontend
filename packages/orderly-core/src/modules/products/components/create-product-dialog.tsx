@@ -5,15 +5,13 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { Upload, X } from "lucide-react";
-import {
-  useCreateProduct,
-  useUploadProductImage,
-} from "../hooks/use-products";
+import { useCreateProduct, useUploadProductImage } from "../hooks/use-products";
 import {
   createProductFormSchema,
   type CreateProductFormValues,
 } from "../schemas/product-form";
 import { getApiErrorMessage } from "../../../shared/http/api-error";
+import { useOrderlyConfig } from "../../../provider/OrderlyContext";
 import { Button } from "../../../shared/ui/button";
 import { fieldClassName, Modal } from "../../../shared/ui/modal";
 
@@ -28,6 +26,7 @@ export function CreateProductDialog({
   open,
   onClose,
 }: CreateProductDialogProps) {
+  const { labels } = useOrderlyConfig();
   const createProduct = useCreateProduct();
   const uploadImage = useUploadProductImage();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -200,7 +199,7 @@ export function CreateProductDialog({
           <input
             {...register("name")}
             className={fieldClassName}
-            placeholder="Ex.: X-Salada"
+            placeholder={labels.productNamePlaceholder ?? "Ex.: X-Salada"}
           />
           {errors.name && (
             <span className="text-destructive text-xs">

@@ -18,14 +18,8 @@ import {
 import { CreateProductDialog } from "./create-product-dialog";
 import { EditProductDialog } from "./edit-product-dialog";
 import { ProductDrawer } from "./product-drawer";
-import {
-  ProductStatCards,
-  type ProductStatusFilter,
-} from "./stat-cards";
-import {
-  useDeleteProduct,
-  useProducts,
-} from "../hooks/use-products";
+import { ProductStatCards, type ProductStatusFilter } from "./stat-cards";
+import { useDeleteProduct, useProducts } from "../hooks/use-products";
 import type { Product } from "../types/product";
 import { getApiErrorMessage } from "../../../shared/http/api-error";
 import { formatBRL } from "../../../shared/lib/format";
@@ -115,6 +109,12 @@ export function ProductsPanel() {
           </>
         }
       />
+
+      {labels.productionLossNotice ? (
+        <div className="border-info/30 bg-info/10 text-foreground rounded-xl border px-4 py-3 text-xs">
+          {labels.productionLossNotice}
+        </div>
+      ) : null}
 
       <ProductStatCards filter={filter} onFilterChange={setFilter} />
 

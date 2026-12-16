@@ -15,10 +15,7 @@ import {
   addCompositionFormSchema,
   type AddCompositionFormValues,
 } from "../schemas/product-form";
-import type {
-  Product,
-  ProductComposition,
-} from "../types/product";
+import type { Product, ProductComposition } from "../types/product";
 import { getApiErrorMessage } from "../../../shared/http/api-error";
 import { useOrderlyConfig } from "../../../provider/OrderlyContext";
 import { formatBRL, formatPercent } from "../../../shared/lib/format";
@@ -158,6 +155,12 @@ export function ProductDrawer({ product, onClose }: ProductDrawerProps) {
         </div>
 
         <div className="flex-1 overflow-y-auto p-5">
+          {labels.productionLossNotice ? (
+            <p className="bg-info/10 text-foreground mb-4 rounded-md px-3 py-2 text-xs">
+              {labels.productionLossNotice}
+            </p>
+          ) : null}
+
           {compositionsQuery.isLoading && (
             <p className="text-muted-foreground text-sm">
               Carregando composição...

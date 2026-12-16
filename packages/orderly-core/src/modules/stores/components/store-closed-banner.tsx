@@ -3,25 +3,30 @@
 import { Clock, PauseCircle } from "lucide-react";
 import { useOrderlyConfig } from "../../../provider/OrderlyContext";
 import type { Store } from "../types/store";
-import { toTimeInputValue } from "../lib/time";
+import { isStore24h, toTimeInputValue } from "../lib/time";
 
-/** Avisa que a loja não está aceitando pedidos. Não renderiza quando está aberta. */
+/** Avisa que a loja não está aceitando pedidos. Só renderiza quando `status !== "ABERTA"`. */
 export function StoreClosedBanner({ store }: { store: Store | undefined }) {
-  const { policies } = useOrderlyConfig();
-  if (policies.alwaysOpen || !store || store.status === "ABERTA") return null;
+  const { policies, labels } = useOrderlyConfig();
+  if (!store || store.status === "ABERTA") return null;
 
   const paused = store.status === "PAUSADA";
   const Icon = paused ? PauseCircle : Clock;
   const opening = toTimeInputValue(store.openingTime);
+  const custom = policies.describeStoreUnavailable?.(store) ?? null;
 
-  const title = paused
-    ? "Novos pedidos pausados por enquanto"
-    : "Estamos fechados agora";
-  const detail = paused
-    ? "A operação está com muitos pedidos em andamento. Você pode navegar pela vitrine e voltar daqui a pouco."
-    : store.manualStatus
-      ? "Você pode olhar o cardápio, mas só dá para pedir quando a loja abrir."
-      : `Você pode olhar o cardápio. Abrimos às ${opening}.`;
+  const title =
+    custom?.title ??
+    (paused ? "Novos pedidos pausados por enquanto" : "Estamos fechados agora");
+
+  const detail =
+    custom?.detail ??
+    (paused
+      ? (labels.storePausedMessage ??
+        "A operação está com muitos pedidos em andamento. Você pode navegar pela vitrine e voltar daqui a pouco.")
+      : store.manualStatus || isStore24h(store.openingTime, store.closingTime)
+        ? "Você pode olhar o catálogo, mas só dá para pedir quando a loja reabrir."
+        : `Você pode olhar o cardápio. Abrimos às ${opening}.`);
 
   return (
     <div

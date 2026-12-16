@@ -8,10 +8,14 @@ export function toApiTime(value: string) {
   return value;
 }
 
+export function isStore24h(openingTime: string, closingTime: string) {
+  return toTimeInputValue(openingTime) === toTimeInputValue(closingTime);
+}
+
 export function formatStoreHours(openingTime: string, closingTime: string) {
   const opening = toTimeInputValue(openingTime);
   const closing = toTimeInputValue(closingTime);
-  if (opening === closing) return `${opening}–${closing} (24 h)`;
+  if (opening === closing) return "24 horas";
   if (opening > closing) return `${opening}–${closing} (vira a noite)`;
   return `${opening}–${closing}`;
 }

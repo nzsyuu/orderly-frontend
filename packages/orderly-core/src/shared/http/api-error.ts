@@ -1,8 +1,51 @@
 import axios from "axios";
 import { ZodError } from "zod";
 
+/** Valor do campo `error` do `ErrorResponse` para violações da política de lotes. */
+export const LOT_ALLOCATION_POLICY_ERROR = "Lot allocation policy violation";
+/** Valor do campo `error` do `ErrorResponse` para Bean Validation (`@Valid`). */
+export const BEAN_VALIDATION_ERROR = "Validation Error";
+
+function formatIsoDate(isoDate: string) {
+  const [year, month, day] = isoDate.split("-");
+  return year && month && day ? `${day}/${month}/${year}` : isoDate;
+}
+
+/**
+ * 422 de negócio (não de formulário): nenhum lote único elegível comporta a
+ * quantidade. Extrai a data mínima de validade e a quantidade da mensagem,
+ * quando presentes, para explicar a regra ao usuário.
+ */
+function translateLotPolicyMessage(message: string) {
+  const expiry = message.match(/expiry after (\d{4}-\d{2}-\d{2})/i)?.[1];
+  const quantity = message.match(/quantity:\s*([\d.,]+)/i)?.[1];
+  const amount = quantity ? ` ${quantity} unidade(s)` : " essa quantidade";
+  const validity = expiry
+    ? ` com validade posterior a ${formatIsoDate(expiry)} (margem mínima > 30 dias)`
+    : " dentro da margem mínima de validade (> 30 dias)";
+  return `Violação da política de lotes: nenhum lote único${validity} comporta${amount}. Não é permitido dividir o consumo entre lotes nem dispensar lotes vencidos ou próximos do vencimento.`;
+}
+
+function translateBeanValidationMessage(message: string) {
+  const trimmed = message.trim();
+  if (!trimmed) {
+    return "Verifique os campos informados e tente novamente.";
+  }
+  const translated = translateApiMessage(trimmed);
+  return translated !== trimmed
+    ? translated
+    : `Erro de validação nos campos enviados: ${trimmed}`;
+}
+
 function translateApiMessage(message: string) {
   const lower = message.toLowerCase();
+
+  if (lower.includes("no single eligible stock lot")) {
+    return translateLotPolicyMessage(message);
+  }
+  if (lower.includes("store is not available for orders")) {
+    return "A loja não está aceitando pedidos no momento. Tente novamente mais tarde.";
+  }
 
   if (lower.includes("already in use")) {
     return "Este e-mail já está em uso.";
@@ -26,7 +69,10 @@ function translateApiMessage(message: string) {
     return "Conta temporariamente bloqueada. Tente de novo em alguns minutos.";
   }
   if (lower.includes("unfortunately, we do not deliver to the city")) {
-    return "Infelizmente ainda não fazemos entregas para esta cidade.";
+    const city = message.match(/city:\s*(.+)$/i)?.[1]?.trim();
+    return city
+      ? `Infelizmente não realizamos entregas para a cidade de ${city}.`
+      : "Infelizmente ainda não fazemos entregas para esta cidade.";
   }
   if (lower.includes("expiry date is required")) {
     return "Informe a data de validade para registrar uma entrada.";
@@ -35,7 +81,13 @@ function translateApiMessage(message: string) {
     return "Não há lotes suficientes para baixar essa quantidade.";
   }
   if (lower.includes("insufficient stock")) {
-    return "Estoque insuficiente para essa movimentação.";
+    return "Estoque insuficiente para concluir a operação.";
+  }
+  if (
+    lower.includes("cannot be cancel") ||
+    (lower.includes("cancel") && lower.includes("pendente"))
+  ) {
+    return "Este pedido não pode mais ser cancelado no status atual.";
   }
   if (lower.includes("store not found")) {
     return "Loja não encontrada.";
@@ -93,14 +145,41 @@ export function getApiErrorMessage(
 
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as
-      | { message?: unknown; detail?: unknown }
-      | undefined;
+      { message?: unknown; detail?: unknown; error?: unknown } | undefined;
     const message =
       typeof data?.message === "string" && data.message.trim()
         ? data.message
         : typeof data?.detail === "string" && data.detail.trim()
           ? data.detail
           : null;
+
+    // 422 é compartilhado entre política de lotes e Bean Validation (`@Valid`):
+    // diferenciamos explicitamente pelo campo `error` do ErrorResponse.
+    if (data?.error === LOT_ALLOCATION_POLICY_ERROR) {
+      return translateLotPolicyMessage(message ?? "");
+    }
+    if (data?.error === BEAN_VALIDATION_ERROR) {
+      return translateBeanValidationMessage(message ?? "");
+    }
+    if (data?.error === "Out of delivery area" && !message) {
+      return "Endereço fora da área de entrega.";
+    }
+    if (data?.error === "Missing lot expiry" && !message) {
+      return "Informe a data de validade para registrar uma entrada.";
+    }
+    if (data?.error === "Store unavailable") {
+      return "A loja não está aceitando pedidos no momento. Tente novamente mais tarde.";
+    }
+    if (data?.error === "Invalid sale state") {
+      if (message && message.toLowerCase().includes("insufficient stock")) {
+        return "Estoque insuficiente para concluir o pedido.";
+      }
+      if (message) {
+        const translated = translateApiMessage(message);
+        if (translated !== message) return translated;
+      }
+      return "Operação não permitida no status atual do pedido.";
+    }
 
     if (message) {
       return translateApiMessage(message);

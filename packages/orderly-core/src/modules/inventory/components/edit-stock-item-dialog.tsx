@@ -11,6 +11,7 @@ import {
   type UpdateStockItemFormValues,
 } from "../schemas/stock-item-form";
 import { getApiErrorMessage } from "../../../shared/http/api-error";
+import { useOrderlyConfig } from "../../../provider/OrderlyContext";
 import { Button } from "../../../shared/ui/button";
 import { fieldClassName, Modal } from "../../../shared/ui/modal";
 
@@ -23,6 +24,7 @@ export function EditStockItemDialog({
   item,
   onClose,
 }: EditStockItemDialogProps) {
+  const { policies } = useOrderlyConfig();
   const updateStockItem = useUpdateStockItem();
   const {
     register,
@@ -97,11 +99,13 @@ export function EditStockItemDialog({
         <label className="flex flex-col gap-1.5">
           <span className="text-foreground text-sm font-medium">Categoria</span>
           <select {...register("category")} className={fieldClassName}>
-            {stockCategoryOptions(item?.category).map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
+            {stockCategoryOptions(item?.category, policies.stockCategories).map(
+              (category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ),
+            )}
           </select>
           {errors.category && (
             <span className="text-destructive text-xs">

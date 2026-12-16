@@ -3,12 +3,10 @@
 import { useState } from "react";
 import { Check, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { AddressFormModal } from "./address-form-modal";
-import {
-  useAddresses,
-  useDeleteAddress,
-} from "../hooks/use-address";
+import { useAddresses, useDeleteAddress } from "../hooks/use-address";
 import type { Address } from "../types/address";
 import { getApiErrorMessage } from "../../../shared/http/api-error";
+import { useOrderlyConfig } from "../../../provider/OrderlyContext";
 import { ConfirmDialog } from "../../../shared/ui/confirm-dialog";
 import { Modal } from "../../../shared/ui/modal";
 
@@ -25,6 +23,7 @@ export function AddressSelectorModal({
   activeAddressId,
   onSelect,
 }: AddressSelectorModalProps) {
+  const { policies } = useOrderlyConfig();
   const addresses = useAddresses(open);
   const deleteAddress = useDeleteAddress();
   const [formOpen, setFormOpen] = useState(false);
@@ -61,6 +60,8 @@ export function AddressSelectorModal({
         onClose={onClose}
       >
         <div className="mt-4 flex flex-col gap-2.5">
+          {policies.addressRestrictionNotice ?? null}
+
           {addresses.isPending && (
             <p className="text-muted-foreground py-6 text-center text-sm">
               Carregando endereços...
@@ -81,6 +82,12 @@ export function AddressSelectorModal({
 
           {list.map((address) => {
             const isActive = address.addressId === activeAddressId;
+            const restrictionError = policies.validateAddress?.({
+              city: address.city,
+              neighborhood: address.neighborhood,
+              state: address.state,
+              zipCode: address.zipCode,
+            });
             return (
               <div
                 key={address.addressId}
@@ -110,6 +117,11 @@ export function AddressSelectorModal({
                   <p className="text-muted-foreground text-xs">
                     {address.neighborhood}, {address.city} - {address.state}
                   </p>
+                  {restrictionError ? (
+                    <p className="text-warning mt-1 text-xs font-medium">
+                      Fora da área de entrega: {restrictionError}
+                    </p>
+                  ) : null}
                 </button>
 
                 <div className="flex shrink-0 items-center gap-1">

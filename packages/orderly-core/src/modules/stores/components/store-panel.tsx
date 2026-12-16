@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Clock, MapPin, RotateCcw, Store as StoreIcon } from "lucide-react";
 import { useOrderlyConfig } from "../../../provider/OrderlyContext";
@@ -12,11 +12,7 @@ import {
   useStore,
   useUpdateStoreSettings,
 } from "../hooks/use-stores";
-import {
-  formatStoreHours,
-  toApiTime,
-  toTimeInputValue,
-} from "../lib/time";
+import { formatStoreHours, toApiTime, toTimeInputValue } from "../lib/time";
 import {
   storeSettingsFormSchema,
   type StoreSettingsFormValues,
@@ -93,10 +89,14 @@ export function StorePanel() {
 }
 
 function StatusCard({ store }: { store: Store }) {
+  const { labels, policies } = useOrderlyConfig();
   const setStatus = useSetStoreStatus();
   const clearManual = useClearStoreManualStatus();
   const isManual = store.manualStatus != null;
   const busy = setStatus.isPending || clearManual.isPending;
+  const scheduleSummary =
+    policies.formatStoreScheduleSummary?.(store) ??
+    formatStoreHours(store.openingTime, store.closingTime);
 
   return (
     <section className="border-border bg-card flex flex-col gap-5 rounded-2xl border p-5 sm:p-6 lg:col-span-5">
@@ -125,20 +125,21 @@ function StatusCard({ store }: { store: Store }) {
               Horário programado
             </p>
             <p className="text-foreground tabular text-sm font-semibold">
-              {formatStoreHours(store.openingTime, store.closingTime)}
+              {scheduleSummary}
             </p>
           </div>
         </div>
-        <span className="text-muted-foreground text-xs font-medium">
-          {isManual ? "Modo manual" : "Modo automático"}
+        <span className="text-muted-foreground shrink-0 text-xs font-medium">
+          {isManual ? "Override manual" : "Modo automático"}
         </span>
       </div>
 
       <div className="flex flex-col gap-3">
         <p className="text-muted-foreground text-sm">
           {isManual
-            ? "Você fixou o status manualmente. O horário e a fila não o alteram até você voltar ao modo automático."
-            : "O status acompanha o horário e a fila de produção automaticamente a cada minuto."}
+            ? "Você fixou o status manualmente. Esse override prevalece sobre o horário e sobre as regras automáticas até você voltar ao modo automático."
+            : (labels.automaticModeDescription ??
+              "O status acompanha o horário e a fila de produção automaticamente a cada minuto.")}
         </p>
 
         <div className="grid grid-cols-3 gap-2">
@@ -207,13 +208,15 @@ function StatusCard({ store }: { store: Store }) {
 }
 
 function SettingsCard({ store }: { store: Store }) {
-  const { labels } = useOrderlyConfig();
+  const { labels, policies } = useOrderlyConfig();
   const updateSettings = useUpdateStoreSettings();
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isDirty },
+    control,
   } = useForm<StoreSettingsFormValues>({
     resolver: zodResolver(storeSettingsFormSchema),
     defaultValues: {
@@ -232,6 +235,27 @@ function SettingsCard({ store }: { store: Store }) {
       automaticPause: store.automaticPause,
     });
   }, [store, reset]);
+
+  const watchedOpeningTime = useWatch({ control, name: "openingTime" });
+  const watchedClosingTime = useWatch({ control, name: "closingTime" });
+  const watchedMaxOrders = useWatch({ control, name: "maxOrdersInProgress" });
+  const watchedAutomaticPause = useWatch({ control, name: "automaticPause" });
+  const is24hMode = Boolean(
+    watchedOpeningTime &&
+    watchedClosingTime &&
+    toTimeInputValue(watchedOpeningTime) ===
+      toTimeInputValue(watchedClosingTime),
+  );
+  const effectiveCapacity =
+    policies.effectiveCapacity &&
+    Number.isFinite(watchedMaxOrders) &&
+    watchedMaxOrders > 0
+      ? policies.effectiveCapacity(watchedMaxOrders, {
+          maxOrdersInProgress: watchedMaxOrders,
+          is24hMode,
+          automaticPause: Boolean(watchedAutomaticPause),
+        })
+      : null;
 
   return (
     <Panel
@@ -285,9 +309,50 @@ function SettingsCard({ store }: { store: Store }) {
           </label>
         </div>
 
+        <div className="border-border bg-muted/40 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs">
+          {is24hMode ? (
+            <p className="text-muted-foreground">
+              <strong className="text-success font-semibold">
+                Modo 24 horas ativo
+              </strong>{" "}
+              (abertura igual ao fechamento): a loja não entra em{" "}
+              <strong className="text-foreground">Fechada</strong> por horário.
+            </p>
+          ) : (
+            <>
+              <p className="text-muted-foreground">
+                Fora da janela{" "}
+                <strong className="text-foreground tabular">
+                  {toTimeInputValue(watchedOpeningTime || "00:00")}–
+                  {toTimeInputValue(watchedClosingTime || "00:00")}
+                </strong>
+                , o status passa para{" "}
+                <strong className="text-foreground">Fechada</strong>.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setValue("openingTime", "00:00", {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                  setValue("closingTime", "00:00", {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
+                className="text-primary shrink-0 font-semibold hover:underline"
+              >
+                Usar modo 24h (00:00–00:00)
+              </button>
+            </>
+          )}
+        </div>
+
         <label className="flex flex-col gap-1.5">
           <span className="text-foreground text-sm font-medium">
-            {labels.maxOrdersLabel ?? "Limite de pedidos simultâneos em produção"}
+            {labels.maxOrdersLabel ??
+              "Limite de pedidos simultâneos em produção"}
           </span>
           <input
             type="number"
@@ -305,7 +370,14 @@ function SettingsCard({ store }: { store: Store }) {
               {labels.maxOrdersHelp}
             </span>
           ) : null}
+          {effectiveCapacity ? (
+            <span className="bg-info/10 text-foreground self-start rounded-md px-2.5 py-1 text-xs font-medium">
+              {effectiveCapacity.label}
+            </span>
+          ) : null}
         </label>
+
+        {policies.storeOperatingNotice ?? null}
 
         <label className="border-border bg-muted/40 flex cursor-pointer items-center gap-3 rounded-xl border p-3.5">
           <input

@@ -15,6 +15,7 @@ import {
   type UpdateProductFormValues,
 } from "../schemas/product-form";
 import { getApiErrorMessage } from "../../../shared/http/api-error";
+import { useOrderlyConfig } from "../../../provider/OrderlyContext";
 import { Button } from "../../../shared/ui/button";
 import { fieldClassName, Modal } from "../../../shared/ui/modal";
 
@@ -31,6 +32,7 @@ export function EditProductDialog({
   onClose,
   onSaved,
 }: EditProductDialogProps) {
+  const { labels } = useOrderlyConfig();
   const updateProduct = useUpdateProduct();
   const replaceImage = useReplaceProductImage();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -238,7 +240,7 @@ export function EditProductDialog({
           <input
             {...register("name")}
             className={fieldClassName}
-            placeholder="Ex.: X-Salada"
+            placeholder={labels.productNamePlaceholder ?? "Ex.: X-Salada"}
           />
           {errors.name && (
             <span className="text-destructive text-xs">

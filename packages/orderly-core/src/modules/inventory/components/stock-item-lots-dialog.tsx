@@ -144,13 +144,22 @@ export function StockItemLotsDialog({
                   {lots.map((lot) => {
                     const stored = daysInStock(lot.receivedAt, now);
                     const aged = !perishable && stored > agingThreshold;
+                    const customBadge =
+                      perishable && policies.classifyLot
+                        ? policies.classifyLot(lot.daysUntilExpiry)
+                        : null;
                     const status = perishable
-                      ? statusOfLot(lot.daysUntilExpiry)
+                      ? (customBadge?.tone ?? statusOfLot(lot.daysUntilExpiry))
                       : aged
                         ? "critical"
                         : "ok";
-                    const cfg =
-                      !perishable && aged
+                    const cfg = customBadge
+                      ? {
+                          label: customBadge.label,
+                          className:
+                            lotStatusConfig[customBadge.tone].className,
+                        }
+                      : !perishable && aged
                         ? {
                             label: `Parado > ${agingThreshold}d`,
                             className: lotStatusConfig.critical.className,

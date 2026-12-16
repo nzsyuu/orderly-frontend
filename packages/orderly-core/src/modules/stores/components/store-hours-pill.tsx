@@ -2,7 +2,7 @@
 
 import { useOrderlyConfig } from "../../../provider/OrderlyContext";
 import { useStore } from "../hooks/use-stores";
-import { formatStoreHours } from "../lib/time";
+import { formatStoreHours, isStore24h } from "../lib/time";
 import type { StoreStatus } from "../types/store";
 
 const dot: Record<StoreStatus, string> = {
@@ -17,33 +17,36 @@ const label: Record<StoreStatus, string> = {
   FECHADA: "Fechada",
 };
 
-/** Status atual e horário da loja, exibido no cabeçalho do cardápio. */
+/** Status atual e resumo de funcionamento da loja, exibido no cabeçalho. */
 export function StoreHoursPill() {
   const { policies } = useOrderlyConfig();
   const { data: store } = useStore();
 
-  if (policies.alwaysOpen) {
-    return (
-      <p className="text-muted-foreground inline-flex items-center gap-2 text-xs">
-        <span className="bg-success h-2 w-2 rounded-full" aria-hidden />
-        <span className="text-foreground font-medium">Aberta</span>
-        <span className="hidden md:inline">Pedidos 24h</span>
-      </p>
-    );
-  }
-
   if (!store) return null;
 
+  const scheduleText =
+    policies.formatStoreHeaderHours?.(store) ??
+    (policies.alwaysOpen && isStore24h(store.openingTime, store.closingTime)
+      ? "Pedidos 24h"
+      : formatStoreHours(store.openingTime, store.closingTime));
+
   return (
-    <p className="text-muted-foreground inline-flex items-center gap-2 text-xs">
+    <p
+      className="text-muted-foreground inline-flex items-center gap-2 text-xs"
+      title={
+        store.manualStatus
+          ? `Status definido manualmente (${label[store.status]})`
+          : undefined
+      }
+    >
       <span
         className={`h-2 w-2 rounded-full ${dot[store.status]}`}
         aria-hidden
       />
       <span className="text-foreground font-medium">{label[store.status]}</span>
-      <span className="hidden md:inline">
-        {formatStoreHours(store.openingTime, store.closingTime)}
-      </span>
+      {scheduleText ? (
+        <span className="hidden md:inline">{scheduleText}</span>
+      ) : null}
     </p>
   );
 }

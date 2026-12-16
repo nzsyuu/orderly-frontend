@@ -137,11 +137,15 @@ function OrderTracking({ saleId, isNew }: OrderTrackingPageProps) {
       ? labels.orderDeliveredMessage
       : cfg.description;
   const StatusIcon = cfg.icon;
-  const itemsSubtotal = data.items.reduce((sum, item) => sum + item.subtotal, 0);
+  const itemsSubtotal = data.items.reduce(
+    (sum, item) => sum + item.subtotal,
+    0,
+  );
   const chargeLines =
     policies.orderCharges?.({
       subTotal: itemsSubtotal,
       itemCount: data.items.reduce((sum, item) => sum + item.quantity, 0),
+      lineCount: data.items.length,
     }) ?? [];
   const chargesSum = chargeLines.reduce((sum, line) => sum + line.amount, 0);
   // Sem política de encargos, mantém o cálculo original (total - frete).
@@ -156,6 +160,10 @@ function OrderTracking({ saleId, isNew }: OrderTrackingPageProps) {
   const showCharges = chargeLines.length > 0 && chargesResidual > 0;
   const chargesMatch = Math.abs(chargesSum - chargesResidual) < 0.01;
   const showCancel = policies.canCancelSale(data.status);
+  const cancelBlockedNotice =
+    !showCancel && live
+      ? (policies.cancelBlockedNotice?.(data.status) ?? null)
+      : null;
   const showDeliver = canConfirmDelivery(data.status);
   const hasPrimaryAction = showCancel || showDeliver;
   const deliveredNow = confirmDelivery.isSuccess && data.status === "ENTREGUE";
@@ -198,7 +206,8 @@ function OrderTracking({ saleId, isNew }: OrderTrackingPageProps) {
           >
             <PackageCheck className="text-success h-5 w-5 shrink-0" />
             <p className="text-foreground text-sm font-semibold">
-              Entrega confirmada. {labels.orderDeliveredMessage ?? "Obrigado pelo pedido!"} 🎉
+              Entrega confirmada.{" "}
+              {labels.orderDeliveredMessage ?? "Obrigado pelo pedido!"} 🎉
             </p>
           </div>
         )}
@@ -328,6 +337,11 @@ function OrderTracking({ saleId, isNew }: OrderTrackingPageProps) {
                 {formatBRL(data.deliveryFee)}
               </span>
             </div>
+            {labels.deliveryFeeNote ? (
+              <p className="text-muted-foreground -mt-1 text-xs">
+                {labels.deliveryFeeNote}
+              </p>
+            ) : null}
             <div className="mt-1 flex items-baseline justify-between">
               <span className="text-foreground font-semibold">Total</span>
               <span className="font-condensed text-foreground tabular text-xl font-extrabold">
@@ -336,6 +350,13 @@ function OrderTracking({ saleId, isNew }: OrderTrackingPageProps) {
             </div>
           </div>
         </section>
+
+        {cancelBlockedNotice ? (
+          <div className="bg-info/10 text-foreground mb-4 flex items-start gap-2 rounded-lg px-3 py-2.5">
+            <AlertTriangle className="text-info mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <p className="text-xs">{cancelBlockedNotice}</p>
+          </div>
+        ) : null}
 
         {order.isRefetchError && live && (
           <div className="bg-destructive/10 flex items-center gap-1.5 rounded-lg px-3 py-2">

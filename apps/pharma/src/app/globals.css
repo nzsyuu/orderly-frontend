@@ -1,0 +1,243 @@
+@import "tailwindcss";
+@source "../../../../packages/orderly-core/src";
+
+@theme inline {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-info: var(--info);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.75);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Orderly Pharma — paleta "laboratório de manipulação" (tema claro)
+ * Porcelana #f2f5f9  fundo frio, cor de bancada limpa
+ * Safira    #1d4e89  primária: ações, foco, links, tinta dos gráficos
+ * Marinho   #0f2a4a  sidebar e faixas de contexto
+ * Menta     #3ccfb4  marca: CTAs fortes, item ativo da sidebar
+ * Petróleo  #0e7c86  informativo: avisos de regra sanitária
+ * Verde     #16855e  sucesso, entregue, lote elegível
+ * Âmbar     #b26a00  avisos, margem crítica de validade
+ * Carmim    #c8324f  destrutivo, quarentena, cancelamentos
+ */
+:root {
+  color-scheme: light;
+  --background: #f2f5f9;
+  --foreground: #14213d;
+  --card: #ffffff;
+  --card-foreground: #14213d;
+  --popover: #ffffff;
+  --popover-foreground: #14213d;
+  --primary: #1d4e89;
+  --primary-foreground: #f4f8fc;
+  --brand: #3ccfb4;
+  --brand-foreground: #06302a;
+  --secondary: #e4ebf3;
+  --secondary-foreground: #1d4e89;
+  --muted: #e9eef4;
+  --muted-foreground: #566377;
+  --accent: #e1ecf7;
+  --accent-foreground: #1d4e89;
+  --destructive: #c8324f;
+  --success: #16855e;
+  --success-foreground: #f2fbf7;
+  --warning: #b26a00;
+  --warning-foreground: #4a2c00;
+  --info: #0e7c86;
+  --border: #d6dee8;
+  --input: #c5d0dd;
+  --ring: #1d4e89;
+  --radius: 0.75rem;
+  --sidebar: #0f2a4a;
+  --sidebar-foreground: #e3ecf6;
+  --sidebar-primary: #3ccfb4;
+  --sidebar-primary-foreground: #06302a;
+  --sidebar-accent: #1a3a60;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1e3d63;
+  --sidebar-ring: #3ccfb4;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 55%, transparent);
+    color: var(--foreground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary);
+  }
+}
+
+@layer utilities {
+  /* Archivo é variável em largura: condensada para números e títulos. */
+  .font-condensed {
+    font-variation-settings: "wdth" 72;
+  }
+  .font-semicondensed {
+    font-variation-settings: "wdth" 86;
+  }
+  .font-expanded {
+    font-variation-settings: "wdth" 112;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 160ms ease-out both;
+}
+.animate-pop-in {
+  animation: pop-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animate-slide-in-right {
+  animation: slide-in-right 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animate-slide-in-left {
+  animation: slide-in-left 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animate-rise-in {
+  animation: rise-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* Barras dos gráficos crescem uma vez quando o relatório carrega. */
+.animate-grow-y {
+  transform-origin: bottom;
+  animation: grow-y 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animate-grow-x {
+  transform-origin: left;
+  animation: grow-x 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

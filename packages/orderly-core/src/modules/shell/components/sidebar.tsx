@@ -48,7 +48,7 @@ type SidebarProps = {
 };
 
 export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
-  const { labels, policies } = useOrderlyConfig();
+  const { labels } = useOrderlyConfig();
   const pathname = usePathname();
   const session = useSession();
   const logout = useLogout();
@@ -99,12 +99,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
           label: "Loja",
           icon: StoreIcon,
           href: "/loja",
-          badge: policies.alwaysOpen ? (
-            <span className="text-sidebar-foreground/70 ml-auto inline-flex items-center gap-1.5 text-xs">
-              <span className={cn("size-2 rounded-full", storeDotClass.ABERTA)} />
-              24h
-            </span>
-          ) : store ? (
+          badge: store ? (
             <span className="text-sidebar-foreground/70 ml-auto inline-flex items-center gap-1.5 text-xs">
               <span
                 className={cn(
@@ -174,10 +169,10 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
           </span>
           <div className="leading-none">
             <span className="font-condensed text-sidebar-foreground block text-xl font-extrabold">
-              Orderly
+              {labels.brandName}
             </span>
             <span className="text-sidebar-foreground/55 block text-[11px]">
-              Operação da loja
+              {labels.brandSubtitle || "Operação da loja"}
             </span>
           </div>
         </Link>

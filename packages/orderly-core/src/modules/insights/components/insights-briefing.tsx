@@ -127,6 +127,11 @@ export function InsightsBriefing({
                         confiança {confidenceLabel(row.confidence)}
                       </span>
                     </div>
+                    {policies.demandSampleLabel?.(row) ? (
+                      <p className="text-muted-foreground mt-0.5 text-xs">
+                        {policies.demandSampleLabel(row)}
+                      </p>
+                    ) : null}
                     <div className="bg-muted mt-1.5 h-1.5 w-full overflow-hidden rounded-full">
                       <div
                         style={{ width: `${widthPct}%` }}

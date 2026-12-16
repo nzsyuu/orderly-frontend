@@ -61,31 +61,31 @@ export type UpdateStockItemFormValues = z.infer<
 
 export function createMovementFormSchema(requiresExpiry: boolean) {
   return z
-  .object({
-    type: z.enum(["ENTRADA", "SAIDA", "PERDA"]),
-    quantity: z
-      .number({ error: "Informe a quantidade" })
-      .int("A quantidade deve ser um número inteiro")
-      .min(1, "A quantidade deve ser maior que zero"),
-    reason: z
-      .string()
-      .trim()
-      .min(2, "Informe o motivo")
-      .max(200, "O motivo deve ter no máximo 200 caracteres"),
-    expiresAt: z.string().optional(),
-  })
-  .superRefine((values, ctx) => {
-    if (values.type !== "ENTRADA") return;
-    const hasValue = !!values.expiresAt;
-    if (!requiresExpiry && !hasValue) return;
-    if (!values.expiresAt || !/^\d{4}-\d{2}-\d{2}$/.test(values.expiresAt)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["expiresAt"],
-        message: "Informe a data de validade",
-      });
-    }
-  });
+    .object({
+      type: z.enum(["ENTRADA", "SAIDA", "PERDA"]),
+      quantity: z
+        .number({ error: "Informe a quantidade" })
+        .int("A quantidade deve ser um número inteiro")
+        .min(1, "A quantidade deve ser maior que zero"),
+      reason: z
+        .string()
+        .trim()
+        .min(2, "Informe o motivo")
+        .max(200, "O motivo deve ter no máximo 200 caracteres"),
+      expiresAt: z.string().optional(),
+    })
+    .superRefine((values, ctx) => {
+      if (values.type !== "ENTRADA") return;
+      const hasValue = !!values.expiresAt;
+      if (!requiresExpiry && !hasValue) return;
+      if (!values.expiresAt || !/^\d{4}-\d{2}-\d{2}$/.test(values.expiresAt)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["expiresAt"],
+          message: "Informe a data de validade",
+        });
+      }
+    });
 }
 
 export const movementFormSchema = createMovementFormSchema(true);
@@ -104,11 +104,10 @@ export const STOCK_CATEGORIES = [
   "Embalagens",
 ] as const;
 
-export function stockCategoryOptions(current?: string) {
-  const extras =
-    current &&
-    !STOCK_CATEGORIES.includes(current as (typeof STOCK_CATEGORIES)[number])
-      ? [current]
-      : [];
-  return [...STOCK_CATEGORIES, ...extras];
+export function stockCategoryOptions(
+  current?: string,
+  baseCategories: readonly string[] = STOCK_CATEGORIES,
+) {
+  const extras = current && !baseCategories.includes(current) ? [current] : [];
+  return [...baseCategories, ...extras];
 }
